@@ -1,0 +1,11 @@
+services:
+  stegachat:
+    build: .
+    ports:
+      # Map port 5000 inside the container to port 5000 on your machine.
+      # Format is "host_port:container_port".
+      # Change the left number if 5000 is taken: e.g. "8080:5000"
+      - "5000:5000"
+    restart: unless-stopped
+    # No volumes needed — the app generates everything in memory.
+    # No environment variables needed — no secrets, no config.

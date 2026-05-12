@@ -1,0 +1,5 @@
+flask==3.0.3
+pillow==10.3.0
+vnoise==0.1.0
+numpy==1.26.4
+cryptography==42.0.8

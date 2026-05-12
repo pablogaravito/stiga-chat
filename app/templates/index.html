@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StegaChat</title>
+    <style>
+      /* ------------------------------------------------------------------ */
+      /* CSS custom properties (variables) — changing these recolours the    */
+      /* entire UI in one place. Dark theme by default.                      */
+      /* ------------------------------------------------------------------ */
+      :root {
+        --bg-page: #0f1117;
+        --bg-card: #1a1d27;
+        --bg-input: #12151e;
+        --bg-hover: #22263a;
+        --border: #2e3248;
+        --border-focus: #5b5fcf;
+        --accent: #5b5fcf;
+        --accent-hover: #4a4eb8;
+        --accent-dim: rgba(91, 95, 207, 0.15);
+        --success: #3ecf8e;
+        --success-dim: rgba(62, 207, 142, 0.12);
+        --danger: #f56565;
+        --danger-dim: rgba(245, 101, 101, 0.12);
+        --text-primary: #e8eaf6;
+        --text-secondary: #8b90b8;
+        --text-muted: #4a4f72;
+        --tab-inactive: #2a2d42;
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 16px;
+        --font: "Inter", system-ui, -apple-system, sans-serif;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Reset & base                                                        */
+      /* ------------------------------------------------------------------ */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font);
+        background: var(--bg-page);
+        color: var(--text-primary);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        /* Subtle grid background — purely decorative, adds depth */
+        background-image:
+          linear-gradient(var(--bg-page) 0%, transparent 50%),
+          repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 39px,
+            rgba(255, 255, 255, 0.02) 39px,
+            rgba(255, 255, 255, 0.02) 40px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            transparent,
+            transparent 39px,
+            rgba(255, 255, 255, 0.02) 39px,
+            rgba(255, 255, 255, 0.02) 40px
+          );
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Header                                                              */
+      /* ------------------------------------------------------------------ */
+      header {
+        width: 100%;
+        max-width: 680px;
+        padding: 48px 24px 32px;
+        text-align: center;
+      }
+
+      .logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      /* SVG lock icon inline — no external dependencies */
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        background: var(--accent-dim);
+        border: 1px solid var(--accent);
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .logo-title {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        /* Gradient text — purely cosmetic */
+        background: linear-gradient(135deg, #e8eaf6 30%, #5b5fcf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .logo-subtitle {
+        font-size: 13px;
+        color: var(--text-secondary);
+        letter-spacing: 0.3px;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Main card                                                           */
+      /* ------------------------------------------------------------------ */
+      main {
+        width: 100%;
+        max-width: 680px;
+        padding: 0 24px 64px;
+      }
+
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Tabs                                                                */
+      /* ------------------------------------------------------------------ */
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .tab-btn {
+        padding: 16px;
+        background: var(--tab-inactive);
+        border: none;
+        color: var(--text-secondary);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+
+      .tab-btn:first-child {
+        border-right: 1px solid var(--border);
+      }
+
+      /* Active tab gets the card background (slightly lighter) and accent color */
+      .tab-btn.active {
+        background: var(--bg-card);
+        color: var(--text-primary);
+      }
+
+      .tab-btn.active .tab-dot {
+        background: var(--accent);
+      }
+
+      .tab-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: background 0.2s;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Tab panels                                                          */
+      /* ------------------------------------------------------------------ */
+      .tab-panel {
+        display: none;
+        padding: 28px;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .tab-panel.active {
+        display: flex;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Form elements                                                       */
+      /* ------------------------------------------------------------------ */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+      }
+
+      textarea,
+      input[type="text"],
+      input[type="password"] {
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        font-family: var(--font);
+        font-size: 14px;
+        padding: 12px 14px;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+        width: 100%;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 110px;
+        line-height: 1.6;
+      }
+
+      textarea:focus,
+      input:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 3px var(--accent-dim);
+      }
+
+      textarea::placeholder,
+      input::placeholder {
+        color: var(--text-muted);
+      }
+
+      /* Password field wrapper — holds the input + toggle button */
+      .password-wrap {
+        position: relative;
+      }
+
+      .password-wrap input {
+        padding-right: 44px;
+      }
+
+      /* Show/hide password toggle button */
+      .pw-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--text-muted);
+        padding: 4px;
+        display: flex;
+        align-items: center;
+        transition: color 0.2s;
+      }
+
+      .pw-toggle:hover {
+        color: var(--text-secondary);
+      }
+
+      /* Char counter for the message textarea */
+      .char-count {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: right;
+      }
+
+      .char-count.warn {
+        color: var(--danger);
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Drop zone (decode tab)                                              */
+      /* ------------------------------------------------------------------ */
+      .drop-zone {
+        border: 2px dashed var(--border);
+        border-radius: var(--radius-md);
+        padding: 32px 24px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+        position: relative; /* for the hidden file input overlay */
+      }
+
+      .drop-zone:hover,
+      .drop-zone.dragover {
+        border-color: var(--accent);
+        background: var(--accent-dim);
+      }
+
+      /* Hidden file input that covers the entire drop zone.               */
+      /* Clicking anywhere on the drop zone triggers the file picker.      */
+      .drop-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+
+      .drop-icon {
+        font-size: 28px;
+        margin-bottom: 8px;
+        /* CSS emoji — no external icon libs needed */
+      }
+
+      .drop-text {
+        font-size: 14px;
+        color: var(--text-secondary);
+      }
+
+      .drop-text strong {
+        color: var(--accent);
+      }
+
+      .drop-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      /* Preview of the selected image inside the drop zone */
+      .image-preview {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .image-preview img {
+        max-height: 180px;
+        max-width: 100%;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+      }
+
+      .image-preview .file-name {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      .image-preview .remove-btn {
+        font-size: 11px;
+        color: var(--danger);
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Primary action button                                               */
+      /* ------------------------------------------------------------------ */
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: var(--radius-md);
+        padding: 13px 24px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition:
+          background 0.2s,
+          transform 0.1s,
+          opacity 0.2s;
+        width: 100%;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+      .btn-primary:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* Animated spinner — pure CSS, no images */
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Result boxes (success / error)                                      */
+      /* ------------------------------------------------------------------ */
+      .result-box {
+        display: none;
+        border-radius: var(--radius-md);
+        padding: 16px;
+        font-size: 14px;
+        line-height: 1.6;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .result-box.success {
+        background: var(--success-dim);
+        border: 1px solid var(--success);
+        color: var(--success);
+      }
+
+      .result-box.error {
+        background: var(--danger-dim);
+        border: 1px solid var(--danger);
+        color: var(--danger);
+      }
+
+      .result-box.show {
+        display: flex;
+      }
+
+      .result-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        opacity: 0.7;
+      }
+
+      /* The decoded message text — monospace for that secret-note feel */
+      .result-message {
+        color: var(--text-primary);
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 12px;
+        font-family: "Courier New", monospace;
+        font-size: 14px;
+        line-height: 1.7;
+        white-space: pre-wrap; /* preserve newlines in the message */
+        word-break: break-word;
+      }
+
+      /* Copy button inside the result box */
+      .copy-btn {
+        background: none;
+        border: 1px solid currentColor;
+        color: inherit;
+        border-radius: var(--radius-sm);
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        align-self: flex-start;
+        opacity: 0.75;
+        transition: opacity 0.2s;
+      }
+      .copy-btn:hover {
+        opacity: 1;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Encode success — shows a preview of the generated image            */
+      /* ------------------------------------------------------------------ */
+      .encode-success {
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+        background: var(--success-dim);
+        border: 1px solid var(--success);
+        border-radius: var(--radius-md);
+        padding: 16px;
+      }
+
+      .encode-success.show {
+        display: flex;
+      }
+
+      .encode-success-header {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--success);
+        opacity: 0.7;
+      }
+
+      .encode-preview {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+      }
+
+      .encode-preview img {
+        width: 120px;
+        height: 90px;
+        object-fit: cover;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+      }
+
+      .encode-preview-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .encode-preview-info p {
+        font-size: 13px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+      }
+
+      .download-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--success);
+        color: #0f1117;
+        border: none;
+        border-radius: var(--radius-sm);
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: opacity 0.2s;
+        align-self: flex-start;
+      }
+      .download-btn:hover {
+        opacity: 0.85;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Footer                                                              */
+      /* ------------------------------------------------------------------ */
+      footer {
+        padding: 24px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.8;
+      }
+
+      footer span {
+        color: var(--text-secondary);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ------------------------------------------------------------------ -->
+    <!-- Header                                                              -->
+    <!-- ------------------------------------------------------------------ -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">
+          <!-- Inline SVG lock icon — no font or image dependency -->
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#5b5fcf"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <span class="logo-title">StegaChat</span>
+      </div>
+      <p class="logo-subtitle">
+        Hide messages inside landscape images &mdash; AES-256 encrypted &amp;
+        LSB scattered
+      </p>
+    </header>
+
+    <!-- ------------------------------------------------------------------ -->
+    <!-- Main card                                                           -->
+    <!-- ------------------------------------------------------------------ -->
+    <main>
+      <div class="card">
+        <!-- Tabs -->
+        <div class="tabs">
+          <button
+            class="tab-btn active"
+            onclick="switchTab('encode')"
+            id="tab-encode"
+          >
+            <span class="tab-dot"></span>
+            Hide a message
+          </button>
+          <button class="tab-btn" onclick="switchTab('decode')" id="tab-decode">
+            <span class="tab-dot"></span>
+            Reveal a message
+          </button>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- ENCODE PANEL                                                    -->
+        <!-- ============================================================== -->
+        <div class="tab-panel active" id="panel-encode">
+          <!-- Message field -->
+          <div class="field">
+            <label for="enc-message">Secret message</label>
+            <textarea
+              id="enc-message"
+              placeholder="Type the message you want to hide..."
+              maxlength="10000"
+              oninput="updateCharCount(this)"
+            ></textarea>
+            <span class="char-count" id="char-count">0 / 10,000</span>
+          </div>
+
+          <!-- Password field -->
+          <div class="field">
+            <label for="enc-password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="enc-password"
+                placeholder="Shared secret — exchange this in person"
+              />
+              <button
+                class="pw-toggle"
+                onclick="togglePw('enc-password', this)"
+                title="Show / hide password"
+                type="button"
+              >
+                <!-- Eye icon -->
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Action button -->
+          <button class="btn-primary" id="enc-btn" onclick="doEncode()">
+            <span class="spinner" id="enc-spinner"></span>
+            <span id="enc-btn-text">Generate image &amp; hide message</span>
+          </button>
+
+          <!-- Encode success block (shown after a successful encode) -->
+          <div class="encode-success" id="encode-success">
+            <span class="encode-success-header"
+              >✓ Message hidden successfully</span
+            >
+            <div class="encode-preview">
+              <img id="encode-preview-img" src="" alt="Generated landscape" />
+              <div class="encode-preview-info">
+                <p>
+                  Your message is hidden inside this landscape image. Send it
+                  through Telegram, email, or Discord —
+                  <strong>always as a file</strong>, never as a photo, to
+                  prevent recompression.
+                </p>
+                <a
+                  class="download-btn"
+                  id="download-link"
+                  href="#"
+                  download="landscape.png"
+                >
+                  ↓ Download image
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Encode error box -->
+          <div class="result-box error" id="encode-error">
+            <span class="result-label">Error</span>
+            <span id="encode-error-msg"></span>
+          </div>
+        </div>
+        <!-- /panel-encode -->
+
+        <!-- ============================================================== -->
+        <!-- DECODE PANEL                                                    -->
+        <!-- ============================================================== -->
+        <div class="tab-panel" id="panel-decode">
+          <!-- Drop zone -->
+          <div class="field">
+            <label>Image file</label>
+            <div
+              class="drop-zone"
+              id="drop-zone"
+              ondragover="handleDragOver(event)"
+              ondragleave="handleDragLeave(event)"
+              ondrop="handleDrop(event)"
+            >
+              <!-- Hidden file input — clicking anywhere on the drop zone triggers it -->
+              <input
+                type="file"
+                id="dec-image"
+                accept="image/png,image/jpeg"
+                onchange="handleFileSelect(this.files[0])"
+              />
+
+              <!-- Default state (no file selected) -->
+              <div id="drop-default">
+                <div class="drop-icon">🖼</div>
+                <p class="drop-text">
+                  <strong>Click to choose</strong> or drag &amp; drop
+                </p>
+                <p class="drop-hint">
+                  PNG recommended &mdash; JPEG is lossy and destroys hidden data
+                </p>
+              </div>
+
+              <!-- File selected state -->
+              <div class="image-preview" id="image-preview">
+                <img id="preview-img" src="" alt="Preview" />
+                <span class="file-name" id="preview-name"></span>
+                <button
+                  class="remove-btn"
+                  onclick="removeImage(event)"
+                  type="button"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Password field -->
+          <div class="field">
+            <label for="dec-password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="dec-password"
+                placeholder="Enter the shared secret"
+              />
+              <button
+                class="pw-toggle"
+                onclick="togglePw('dec-password', this)"
+                title="Show / hide password"
+                type="button"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Action button -->
+          <button class="btn-primary" id="dec-btn" onclick="doDecode()">
+            <span class="spinner" id="dec-spinner"></span>
+            <span id="dec-btn-text">Reveal hidden message</span>
+          </button>
+
+          <!-- Decode success box -->
+          <div class="result-box success" id="decode-success">
+            <span class="result-label">✓ Message revealed</span>
+            <div class="result-message" id="decode-message"></div>
+            <button class="copy-btn" onclick="copyMessage()" type="button">
+              Copy message
+            </button>
+          </div>
+
+          <!-- Decode error box -->
+          <div class="result-box error" id="decode-error">
+            <span class="result-label">Failed</span>
+            <span id="decode-error-msg"></span>
+          </div>
+        </div>
+        <!-- /panel-decode -->
+      </div>
+      <!-- /card -->
+    </main>
+
+    <footer>
+      <span>AES-256-GCM</span> encryption &nbsp;·&nbsp;
+      <span>LSB steganography</span> with password-seeded scatter &nbsp;·&nbsp;
+      <span>local only</span> — nothing leaves your machine
+    </footer>
+
+    <!-- ------------------------------------------------------------------ -->
+    <!-- JavaScript                                                          -->
+    <!-- ------------------------------------------------------------------ -->
+    <script>
+      // ------------------------------------------------------------------ //
+      // Tab switching                                                       //
+      // ------------------------------------------------------------------ //
+      function switchTab(name) {
+        // Deactivate all tabs and panels, then activate the chosen one.
+        // querySelectorAll returns a NodeList — spread into array for forEach.
+        ["encode", "decode"].forEach((t) => {
+          document
+            .getElementById("tab-" + t)
+            .classList.toggle("active", t === name);
+          document
+            .getElementById("panel-" + t)
+            .classList.toggle("active", t === name);
+        });
+        clearResults();
+      }
+
+      function clearResults() {
+        // Hide all result boxes whenever the user switches tabs or resubmits.
+        [
+          "encode-success",
+          "encode-error",
+          "decode-success",
+          "decode-error",
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          el.classList.remove("show");
+        });
+      }
+
+      // ------------------------------------------------------------------ //
+      // Character counter for the message textarea                          //
+      // ------------------------------------------------------------------ //
+      function updateCharCount(textarea) {
+        const count = textarea.value.length;
+        const el = document.getElementById("char-count");
+        el.textContent = count.toLocaleString() + " / 10,000";
+        el.classList.toggle("warn", count > 9000);
+      }
+
+      // ------------------------------------------------------------------ //
+      // Password show/hide toggle                                           //
+      // ------------------------------------------------------------------ //
+      function togglePw(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const isText = input.type === "text";
+        input.type = isText ? "password" : "text";
+        // Swap the icon: closed eye when password is visible, open eye when hidden
+        btn.innerHTML = isText
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round">
+             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+             <circle cx="12" cy="12" r="3"/>
+           </svg>`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round">
+             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8
+                      a18.45 18.45 0 0 1 5.06-5.94"/>
+             <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8
+                      a18.5 18.5 0 0 1-2.16 3.19"/>
+             <line x1="1" y1="1" x2="23" y2="23"/>
+           </svg>`;
+      }
+
+      // ------------------------------------------------------------------ //
+      // Drop zone logic                                                     //
+      // ------------------------------------------------------------------ //
+      let selectedFile = null; // holds the currently selected File object
+
+      function handleDragOver(e) {
+        e.preventDefault(); // required to allow drop
+        document.getElementById("drop-zone").classList.add("dragover");
+      }
+
+      function handleDragLeave(e) {
+        document.getElementById("drop-zone").classList.remove("dragover");
+      }
+
+      function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById("drop-zone").classList.remove("dragover");
+        const file = e.dataTransfer.files[0];
+        if (file) handleFileSelect(file);
+      }
+
+      function handleFileSelect(file) {
+        if (!file) return;
+        selectedFile = file;
+
+        // Show the image preview inside the drop zone
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          document.getElementById("preview-img").src = e.target.result;
+          document.getElementById("preview-name").textContent = file.name;
+          document.getElementById("drop-default").style.display = "none";
+          document.getElementById("image-preview").style.display = "flex";
+        };
+        // readAsDataURL converts the file to a base64 data: URL — the only
+        // format an <img> src can directly display from a local file.
+        reader.readAsDataURL(file);
+      }
+
+      function removeImage(e) {
+        // Stop the click from propagating to the drop zone (which would reopen
+        // the file picker because the hidden input is layered on top of it).
+        e.stopPropagation();
+        selectedFile = null;
+        document.getElementById("dec-image").value = "";
+        document.getElementById("drop-default").style.display = "block";
+        document.getElementById("image-preview").style.display = "none";
+      }
+
+      // ------------------------------------------------------------------ //
+      // Loading state helpers                                               //
+      // ------------------------------------------------------------------ //
+      function setLoading(prefix, isLoading) {
+        const btn = document.getElementById(prefix + "-btn");
+        const spinner = document.getElementById(prefix + "-spinner");
+        const text = document.getElementById(prefix + "-btn-text");
+        btn.disabled = isLoading;
+        spinner.style.display = isLoading ? "block" : "none";
+        text.style.opacity = isLoading ? "0.5" : "1";
+      }
+
+      // ------------------------------------------------------------------ //
+      // ENCODE                                                              //
+      // ------------------------------------------------------------------ //
+      async function doEncode() {
+        clearResults();
+
+        const message = document.getElementById("enc-message").value.trim();
+        const password = document.getElementById("enc-password").value.trim();
+
+        // Client-side validation before even hitting the server
+        if (!message) return showEncodeError("Please enter a message.");
+        if (!password) return showEncodeError("Please enter a password.");
+
+        setLoading("enc", true);
+
+        try {
+          // Build FormData — handles content-type multipart/form-data automatically.
+          // Flask reads these on the server via request.form.get()
+          const form = new FormData();
+          form.append("message", message);
+          form.append("password", password);
+
+          const res = await fetch("/encode", { method: "POST", body: form });
+
+          if (!res.ok) {
+            // Non-2xx status — the server returned a JSON error body
+            const data = await res.json();
+            showEncodeError(data.error || "Encoding failed.");
+            return;
+          }
+
+          // The server returned a PNG file as a binary blob.
+          // We receive it as an ArrayBuffer and create an object URL from it.
+          // An object URL (blob:http://...) is a temporary URL that points at
+          // in-memory data — perfect for previewing and downloading without
+          // writing anything to disk.
+          const blob = await res.blob();
+          const objectUrl = URL.createObjectURL(blob);
+
+          // Show the success block with preview + download link
+          document.getElementById("encode-preview-img").src = objectUrl;
+          document.getElementById("download-link").href = objectUrl;
+
+          // Programmatic download — create a hidden <a>, click it, remove it.
+          // This triggers the browser's Save dialog immediately.
+          const a = document.createElement("a");
+          a.href = objectUrl;
+          a.download = "landscape.png";
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          // Note: we deliberately do NOT revoke the object URL here because
+          // the preview <img> and the download <a> still reference it.
+          // It will be released when the page is unloaded.
+
+          document.getElementById("encode-success").classList.add("show");
+        } catch (err) {
+          showEncodeError("Network error — is the server running?");
+        } finally {
+          // finally runs whether the try succeeded or threw — always re-enable the button
+          setLoading("enc", false);
+        }
+      }
+
+      function showEncodeError(msg) {
+        document.getElementById("encode-error-msg").textContent = msg;
+        document.getElementById("encode-error").classList.add("show");
+      }
+
+      // ------------------------------------------------------------------ //
+      // DECODE                                                              //
+      // ------------------------------------------------------------------ //
+      async function doDecode() {
+        clearResults();
+
+        const password = document.getElementById("dec-password").value.trim();
+
+        if (!selectedFile)
+          return showDecodeError("Please select an image file.");
+        if (!password) return showDecodeError("Please enter the password.");
+
+        setLoading("dec", true);
+
+        try {
+          const form = new FormData();
+          form.append("image", selectedFile);
+          form.append("password", password);
+
+          const res = await fetch("/decode", { method: "POST", body: form });
+          const data = await res.json();
+
+          if (!res.ok) {
+            showDecodeError(data.error || "Decoding failed.");
+            return;
+          }
+
+          // Show the revealed message
+          document.getElementById("decode-message").textContent = data.message;
+          document.getElementById("decode-success").classList.add("show");
+        } catch (err) {
+          showDecodeError("Network error — is the server running?");
+        } finally {
+          setLoading("dec", false);
+        }
+      }
+
+      function showDecodeError(msg) {
+        document.getElementById("decode-error-msg").textContent = msg;
+        document.getElementById("decode-error").classList.add("show");
+      }
+
+      // ------------------------------------------------------------------ //
+      // Copy to clipboard                                                   //
+      // ------------------------------------------------------------------ //
+      async function copyMessage() {
+        const text = document.getElementById("decode-message").textContent;
+        try {
+          // navigator.clipboard is the modern async clipboard API.
+          // It requires a secure context (https or localhost) — fine for us.
+          await navigator.clipboard.writeText(text);
+          const btn = document.querySelector(".copy-btn");
+          const original = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = original), 2000);
+        } catch {
+          // Fallback for browsers/contexts where clipboard API is unavailable
+          alert(
+            "Could not copy automatically — please select and copy manually.",
+          );
+        }
+      }
+    </script>
+  </body>
+</html>
